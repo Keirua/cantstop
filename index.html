@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Can't Stop – Dice Roller</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #f0f2f5;
+    color: #1a1a2e;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 24px 16px;
+  }
+
+  #app {
+    max-width: 520px;
+    width: 100%;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 28px;
+  }
+  header h1 {
+    font-size: 2rem;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    color: #1e3a5f;
+  }
+  header p {
+    font-size: 0.95rem;
+    color: #6b7280;
+    margin-top: 4px;
+  }
+
+  /* ---------- Dice ---------- */
+  .dice-row {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    margin-bottom: 8px;
+  }
+
+  .die-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .die-wrapper span {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #6b7280;
+  }
+
+  .die {
+    width: 64px;
+    height: 64px;
+    background: #fff;
+    border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.13);
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    padding: 8px;
+    transition: transform 0.1s;
+  }
+  .die.empty { opacity: 0.3; }
+
+  .die .dot-cell {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .die .dot {
+    width: 11px;
+    height: 11px;
+    background: #1a1a2e;
+    border-radius: 50%;
+  }
+
+  .die.rolling {
+    animation: shake 0.4s ease-in-out;
+  }
+  @keyframes shake {
+    0%, 100% { transform: translate(0, 0) rotate(0deg); }
+    15% { transform: translate(-3px, 2px) rotate(-5deg); }
+    30% { transform: translate(3px, -2px) rotate(4deg); }
+    45% { transform: translate(-2px, -3px) rotate(-3deg); }
+    60% { transform: translate(2px, 3px) rotate(3deg); }
+    75% { transform: translate(-1px, 1px) rotate(-2deg); }
+  }
+
+  /* ---------- Roll Button ---------- */
+  .roll-btn-container { text-align: center; margin: 20px 0 28px; }
+
+  #roll-btn {
+    font-size: 1.1rem;
+    font-weight: 700;
+    padding: 12px 40px;
+    border: none;
+    border-radius: 10px;
+    background: #2563eb;
+    color: #fff;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+    box-shadow: 0 2px 8px rgba(37,99,235,0.3);
+  }
+  #roll-btn:hover { background: #1d4ed8; }
+  #roll-btn:active { transform: scale(0.97); }
+
+  /* ---------- Pairings ---------- */
+  #pairings-area {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 28px;
+  }
+  #pairings-area.hidden { display: none; }
+
+  .pairing-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #fff;
+    border-radius: 10px;
+    padding: 14px 18px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    border-left: 4px solid #d1d5db;
+    transition: opacity 0.2s, border-color 0.2s;
+  }
+  .pairing-card.valid { border-left-color: #16a34a; }
+  .pairing-card.invalid { border-left-color: #dc2626; opacity: 0.5; }
+  .pairing-card.duplicate { opacity: 0.45; }
+
+  .pairing-formula {
+    font-size: 0.85rem;
+    color: #6b7280;
+  }
+
+  .pairing-sums {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .col-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    font-weight: 800;
+    font-size: 1.1rem;
+    background: #e5e7eb;
+    color: #1a1a2e;
+  }
+  .pairing-card.valid .col-badge { background: #dcfce7; color: #15803d; }
+  .pairing-card.invalid .col-badge { background: #fee2e2; color: #b91c1c; }
+
+  .pairing-plus {
+    font-weight: 700;
+    color: #9ca3af;
+    font-size: 0.9rem;
+  }
+
+  .validity-icon {
+    margin-left: 12px;
+    font-size: 1.2rem;
+  }
+
+  .dup-label {
+    font-size: 0.7rem;
+    color: #9ca3af;
+    margin-left: 8px;
+    font-style: italic;
+  }
+
+  /* ---------- Runner Tracker ---------- */
+  #runner-tracker {
+    background: #fff;
+    border-radius: 12px;
+    padding: 18px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  }
+
+  .tracker-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .tracker-header h3 {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #374151;
+  }
+  #runner-count {
+    font-size: 0.85rem;
+    color: #6b7280;
+    font-weight: 600;
+  }
+
+  .runner-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: center;
+    margin-bottom: 12px;
+  }
+
+  .runner-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    border: 2px solid #d1d5db;
+    background: #f9fafb;
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: #374151;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .runner-btn:hover { border-color: #9ca3af; }
+  .runner-btn.active {
+    background: #2563eb;
+    color: #fff;
+    border-color: #2563eb;
+  }
+  .runner-btn.active:hover { background: #1d4ed8; border-color: #1d4ed8; }
+  .runner-btn.blocked {
+    animation: nope 0.3s;
+  }
+  @keyframes nope {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-3px); }
+    75% { transform: translateX(3px); }
+  }
+
+  #clear-runners {
+    display: block;
+    margin: 0 auto;
+    font-size: 0.8rem;
+    padding: 6px 16px;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    background: #fff;
+    color: #6b7280;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  #clear-runners:hover { background: #f3f4f6; color: #374151; }
+
+  /* ---------- Bust Overlay ---------- */
+  #bust-banner {
+    text-align: center;
+    margin-bottom: 16px;
+    padding: 14px;
+    background: #fef2f2;
+    border: 2px solid #fca5a5;
+    border-radius: 10px;
+    animation: popIn 0.3s ease-out;
+  }
+  #bust-banner.hidden { display: none; }
+  #bust-banner span {
+    font-size: 1.5rem;
+    font-weight: 900;
+    color: #dc2626;
+    letter-spacing: 2px;
+  }
+
+  @keyframes popIn {
+    0% { transform: scale(0.8); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 400px) {
+    .die { width: 54px; height: 54px; padding: 6px; }
+    .die .dot { width: 9px; height: 9px; }
+    .dice-row { gap: 10px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>Can't Stop</h1>
+    <p>Dice Roller &amp; Pairing Helper</p>
+  </header>
+
+  <section id="dice-area">
+    <div class="dice-row">
+      <div class="die-wrapper"><div class="die empty" id="die-0"></div><span>A</span></div>
+      <div class="die-wrapper"><div class="die empty" id="die-1"></div><span>B</span></div>
+      <div class="die-wrapper"><div class="die empty" id="die-2"></div><span>C</span></div>
+      <div class="die-wrapper"><div class="die empty" id="die-3"></div><span>D</span></div>
+    </div>
+    <div class="roll-btn-container">
+      <button id="roll-btn">Roll Dice</button>
+    </div>
+  </section>
+
+  <div id="bust-banner" class="hidden"><span>BUST!</span></div>
+
+  <section id="pairings-area" class="hidden"></section>
+
+  <section id="runner-tracker">
+    <div class="tracker-header">
+      <h3>Active Runners</h3>
+      <span id="runner-count">0 / 3</span>
+    </div>
+    <div class="runner-buttons" id="runner-buttons"></div>
+    <button id="clear-runners">Clear Runners</button>
+  </section>
+</div>
+
+<script>
+  // ---- State ----
+  const state = {
+    dice: [0, 0, 0, 0],
+    pairings: [],
+    activeRunners: new Set(),
+    hasRolled: false,
+  };
+
+  // ---- Dot positions per face value (indices in a 3x3 grid) ----
+  const DOT_MAP = {
+    1: [4],
+    2: [2, 6],
+    3: [2, 4, 6],
+    4: [0, 2, 6, 8],
+    5: [0, 2, 4, 6, 8],
+    6: [0, 3, 6, 2, 5, 8],
+  };
+
+  // ---- Core Logic ----
+  function rollDice() {
+    state.dice = [1,2,3,4].map(() => Math.floor(Math.random() * 6) + 1);
+    state.hasRolled = true;
+    state.pairings = computePairings(state.dice);
+
+    // Animate
+    document.querySelectorAll('.die').forEach(d => {
+      d.classList.add('rolling');
+      setTimeout(() => d.classList.remove('rolling'), 400);
+    });
+
+    render();
+  }
+
+  function computePairings(d) {
+    return [
+      { pairs: [[0,1],[2,3]], sums: [d[0]+d[1], d[2]+d[3]], label: 'A+B &amp; C+D' },
+      { pairs: [[0,2],[1,3]], sums: [d[0]+d[2], d[1]+d[3]], label: 'A+C &amp; B+D' },
+      { pairs: [[0,3],[1,2]], sums: [d[0]+d[3], d[1]+d[2]], label: 'A+D &amp; B+C' },
+    ];
+  }
+
+  function isPairingValid(pairing, runners) {
+    const cols = new Set(pairing.sums);
+    let needed = 0;
+    for (const c of cols) {
+      if (!runners.has(c)) needed++;
+    }
+    return runners.size + needed <= 3;
+  }
+
+  function isBust() {
+    if (state.activeRunners.size === 0) return false;
+    return !state.pairings.some(p => isPairingValid(p, state.activeRunners));
+  }
+
+  function toggleRunner(col) {
+    if (state.activeRunners.has(col)) {
+      state.activeRunners.delete(col);
+    } else if (state.activeRunners.size < 3) {
+      state.activeRunners.add(col);
+    } else {
+      // Shake feedback
+      const btn = document.querySelector(`.runner-btn[data-col="${col}"]`);
+      if (btn) {
+        btn.classList.remove('blocked');
+        void btn.offsetWidth; // reflow
+        btn.classList.add('blocked');
+      }
+      return;
+    }
+    render();
+  }
+
+  function clearRunners() {
+    state.activeRunners.clear();
+    render();
+  }
+
+  // ---- Rendering ----
+  function renderDie(el, value) {
+    el.innerHTML = '';
+    el.classList.toggle('empty', value === 0);
+    if (value === 0) return;
+    const dots = DOT_MAP[value];
+    for (let i = 0; i < 9; i++) {
+      const cell = document.createElement('div');
+      cell.className = 'dot-cell';
+      if (dots.includes(i)) {
+        const dot = document.createElement('div');
+        dot.className = 'dot';
+        cell.appendChild(dot);
+      }
+      el.appendChild(cell);
+    }
+  }
+
+  function render() {
+    // Dice
+    state.dice.forEach((v, i) => {
+      renderDie(document.getElementById(`die-${i}`), state.hasRolled ? v : 0);
+    });
+
+    // Pairings
+    const area = document.getElementById('pairings-area');
+    area.classList.toggle('hidden', !state.hasRolled);
+    area.innerHTML = '';
+
+    if (state.hasRolled) {
+      // Detect duplicate pairings
+      const sumKeys = state.pairings.map(p => [...p.sums].sort((a,b) => a-b).join(','));
+      const seen = new Set();
+      const isDuplicate = sumKeys.map(k => {
+        if (seen.has(k)) return true;
+        seen.add(k);
+        return false;
+      });
+
+      state.pairings.forEach((p, i) => {
+        const valid = state.activeRunners.size === 0 || isPairingValid(p, state.activeRunners);
+        const card = document.createElement('div');
+        card.className = 'pairing-card';
+        if (state.activeRunners.size > 0) {
+          card.classList.add(valid ? 'valid' : 'invalid');
+        }
+        if (isDuplicate[i]) card.classList.add('duplicate');
+
+        const diceLabels = ['A','B','C','D'];
+        const formulaParts = p.pairs.map((pair, j) =>
+          `${diceLabels[pair[0]]}+${diceLabels[pair[1]]} = ${p.sums[j]}`
+        );
+
+        card.innerHTML = `
+          <div>
+            <div class="pairing-formula">${formulaParts.join(' &nbsp;|&nbsp; ')}</div>
+            ${isDuplicate[i] ? '<span class="dup-label">same as above</span>' : ''}
+          </div>
+          <div class="pairing-sums">
+            <span class="col-badge">${p.sums[0]}</span>
+            <span class="pairing-plus">+</span>
+            <span class="col-badge">${p.sums[1]}</span>
+            ${state.activeRunners.size > 0
+              ? `<span class="validity-icon">${valid ? '✓' : '✗'}</span>`
+              : ''}
+          </div>
+        `;
+        area.appendChild(card);
+      });
+    }
+
+    // Bust
+    const bustBanner = document.getElementById('bust-banner');
+    bustBanner.classList.toggle('hidden', !(state.hasRolled && isBust()));
+
+    // Runner tracker
+    document.querySelectorAll('.runner-btn').forEach(btn => {
+      const col = parseInt(btn.dataset.col);
+      btn.classList.toggle('active', state.activeRunners.has(col));
+    });
+    document.getElementById('runner-count').textContent = `${state.activeRunners.size} / 3`;
+  }
+
+  // ---- Init ----
+  (function init() {
+    // Build runner buttons
+    const container = document.getElementById('runner-buttons');
+    for (let col = 2; col <= 12; col++) {
+      const btn = document.createElement('button');
+      btn.className = 'runner-btn';
+      btn.dataset.col = col;
+      btn.textContent = col;
+      btn.addEventListener('click', () => toggleRunner(col));
+      container.appendChild(btn);
+    }
+
+    document.getElementById('roll-btn').addEventListener('click', rollDice);
+    document.getElementById('clear-runners').addEventListener('click', clearRunners);
+
+    render();
+  })();
+</script>
+</body>
+</html>
