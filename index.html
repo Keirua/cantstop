@@ -498,6 +498,12 @@
 
     document.getElementById('roll-btn').addEventListener('click', rollDice);
     document.getElementById('clear-runners').addEventListener('click', clearRunners);
+    document.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && e.target === document.body) {
+        e.preventDefault();
+        rollDice();
+      }
+    });
 
     render();
   })();
