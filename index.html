@@ -163,6 +163,7 @@
   }
   .pairing-card.valid .col-badge { background: #dcfce7; color: #15803d; }
   .pairing-card.invalid .col-badge { background: #fee2e2; color: #b91c1c; }
+  .col-badge.won { background: #e5e7eb; color: #9ca3af; text-decoration: line-through; opacity: 0.5; font-size: 0.9rem; }
 
   .pairing-plus {
     font-weight: 700;
@@ -234,6 +235,15 @@
     border-color: #2563eb;
   }
   .runner-btn.active:hover { background: #1d4ed8; border-color: #1d4ed8; }
+  .runner-btn.won {
+    background: #f59e0b;
+    color: #fff;
+    border-color: #f59e0b;
+    text-decoration: line-through;
+    opacity: 0.7;
+    cursor: default;
+  }
+  .runner-btn.won:hover { background: #d97706; border-color: #d97706; }
   .runner-btn.blocked {
     animation: nope 0.3s;
   }
@@ -318,6 +328,7 @@
     </div>
     <div class="runner-buttons" id="runner-buttons"></div>
     <button id="clear-runners">Clear Runners</button>
+    <p style="text-align:center;font-size:0.7rem;color:#9ca3af;margin-top:8px;">Double-click a column to mark it as won</p>
   </section>
 </div>
 
@@ -327,6 +338,7 @@
     dice: [0, 0, 0, 0],
     pairings: [],
     activeRunners: new Set(),
+    wonColumns: new Set(),
     hasRolled: false,
   };
 
@@ -364,7 +376,12 @@
   }
 
   function isPairingValid(pairing, runners) {
-    const cols = new Set(pairing.sums);
+    // Filter out won columns — you simply can't advance on those
+    const playable = pairing.sums.filter(s => !state.wonColumns.has(s));
+    // If both columns are won, nothing to advance — invalid
+    if (playable.length === 0) return false;
+    // Check if playable columns fit within runner limit
+    const cols = new Set(playable);
     let needed = 0;
     for (const c of cols) {
       if (!runners.has(c)) needed++;
@@ -373,11 +390,22 @@
   }
 
   function isBust() {
-    if (state.activeRunners.size === 0) return false;
+    if (state.activeRunners.size === 0 && state.wonColumns.size === 0) return false;
     return !state.pairings.some(p => isPairingValid(p, state.activeRunners));
   }
 
+  function toggleWon(col) {
+    if (state.wonColumns.has(col)) {
+      state.wonColumns.delete(col);
+    } else {
+      state.wonColumns.add(col);
+      state.activeRunners.delete(col); // remove from runners if won
+    }
+    render();
+  }
+
   function toggleRunner(col) {
+    if (state.wonColumns.has(col)) return; // won columns can't be toggled
     if (state.activeRunners.has(col)) {
       state.activeRunners.delete(col);
     } else if (state.activeRunners.size < 3) {
@@ -440,18 +468,26 @@
       });
 
       state.pairings.forEach((p, i) => {
-        const valid = state.activeRunners.size === 0 || isPairingValid(p, state.activeRunners);
+        const valid = (state.activeRunners.size === 0 && state.wonColumns.size === 0) || isPairingValid(p, state.activeRunners);
         const card = document.createElement('div');
         card.className = 'pairing-card';
-        if (state.activeRunners.size > 0) {
+        if (state.activeRunners.size > 0 || state.wonColumns.size > 0) {
           card.classList.add(valid ? 'valid' : 'invalid');
         }
         if (isDuplicate[i]) card.classList.add('duplicate');
 
         const diceLabels = ['A','B','C','D'];
-        const formulaParts = p.pairs.map((pair, j) =>
-          `${diceLabels[pair[0]]}+${diceLabels[pair[1]]} = ${p.sums[j]}`
-        );
+        const playable = p.sums.filter(s => !state.wonColumns.has(s));
+        const formulaParts = p.pairs.map((pair, j) => {
+          const won = state.wonColumns.has(p.sums[j]);
+          const text = `${diceLabels[pair[0]]}+${diceLabels[pair[1]]} = ${p.sums[j]}`;
+          return won ? `<s style="opacity:0.4">${text}</s>` : text;
+        });
+
+        const badgesHtml = p.sums.map(s => {
+          const won = state.wonColumns.has(s);
+          return `<span class="col-badge${won ? ' won' : ''}">${s}</span>`;
+        }).join('<span class="pairing-plus">+</span>');
 
         card.innerHTML = `
           <div>
@@ -459,10 +495,8 @@
             ${isDuplicate[i] ? '<span class="dup-label">same as above</span>' : ''}
           </div>
           <div class="pairing-sums">
-            <span class="col-badge">${p.sums[0]}</span>
-            <span class="pairing-plus">+</span>
-            <span class="col-badge">${p.sums[1]}</span>
-            ${state.activeRunners.size > 0
+            ${badgesHtml}
+            ${state.activeRunners.size > 0 || state.wonColumns.size > 0
               ? `<span class="validity-icon">${valid ? '✓' : '✗'}</span>`
               : ''}
           </div>
@@ -479,6 +513,7 @@
     document.querySelectorAll('.runner-btn').forEach(btn => {
       const col = parseInt(btn.dataset.col);
       btn.classList.toggle('active', state.activeRunners.has(col));
+      btn.classList.toggle('won', state.wonColumns.has(col));
     });
     document.getElementById('runner-count').textContent = `${state.activeRunners.size} / 3`;
   }
@@ -493,6 +528,7 @@
       btn.dataset.col = col;
       btn.textContent = col;
       btn.addEventListener('click', () => toggleRunner(col));
+      btn.addEventListener('dblclick', () => toggleWon(col));
       container.appendChild(btn);
     }
 
