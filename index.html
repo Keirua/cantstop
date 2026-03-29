@@ -117,36 +117,35 @@
   /* ---------- Pairings ---------- */
   #pairings-area {
     display: flex;
-    flex-direction: column;
-    gap: 10px;
+    flex-direction: row;
+    gap: 12px;
+    justify-content: center;
     margin-bottom: 28px;
   }
   #pairings-area.hidden { display: none; }
 
   .pairing-card {
+    flex: 1;
     display: flex;
+    flex-direction: column;
     align-items: center;
-    justify-content: space-between;
+    justify-content: center;
     background: #fff;
-    border-radius: 10px;
-    padding: 14px 18px;
+    border-radius: 12px;
+    padding: 20px 12px;
     box-shadow: 0 1px 4px rgba(0,0,0,0.08);
-    border-left: 4px solid #d1d5db;
+    border-bottom: 4px solid #d1d5db;
     transition: opacity 0.2s, border-color 0.2s;
+    position: relative;
   }
-  .pairing-card.valid { border-left-color: #16a34a; cursor: pointer; }
+  .pairing-card.valid { border-bottom-color: #16a34a; cursor: pointer; }
   .pairing-card.valid:hover { background: #f0fdf4; }
-  .pairing-card.invalid { border-left-color: #dc2626; opacity: 0.5; }
+  .pairing-card.invalid { border-bottom-color: #dc2626; opacity: 0.5; }
   .pairing-card.duplicate { opacity: 0.45; }
-
-  .pairing-formula {
-    font-size: 0.85rem;
-    color: #6b7280;
-  }
 
   .pairing-sums {
     display: flex;
-    gap: 8px;
+    gap: 10px;
     align-items: center;
   }
 
@@ -154,34 +153,62 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 36px;
-    height: 36px;
-    border-radius: 8px;
+    min-width: 48px;
+    height: 48px;
+    border-radius: 10px;
     font-weight: 800;
-    font-size: 1.1rem;
+    font-size: 1.4rem;
     background: #e5e7eb;
     color: #1a1a2e;
   }
   .pairing-card.valid .col-badge { background: #dcfce7; color: #15803d; }
   .pairing-card.invalid .col-badge { background: #fee2e2; color: #b91c1c; }
-  .col-badge.won { background: #e5e7eb; color: #9ca3af; text-decoration: line-through; opacity: 0.5; font-size: 0.9rem; }
+  .col-badge.won { background: #e5e7eb; color: #9ca3af; text-decoration: line-through; opacity: 0.5; font-size: 1rem; }
 
   .pairing-plus {
     font-weight: 700;
     color: #9ca3af;
-    font-size: 0.9rem;
+    font-size: 1rem;
   }
 
   .validity-icon {
-    margin-left: 12px;
     font-size: 1.2rem;
+    margin-top: 6px;
+  }
+
+  .pairing-tooltip {
+    display: none;
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%);
+    background: #1a1a2e;
+    color: #fff;
+    font-size: 0.8rem;
+    padding: 6px 12px;
+    border-radius: 6px;
+    white-space: nowrap;
+    z-index: 10;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  }
+  .pairing-tooltip::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    border: 5px solid transparent;
+    border-top-color: #1a1a2e;
+  }
+  .pairing-card:hover .pairing-tooltip {
+    display: block;
   }
 
   .dup-label {
-    font-size: 0.7rem;
+    font-size: 0.65rem;
     color: #9ca3af;
-    margin-left: 8px;
     font-style: italic;
+    margin-top: 4px;
   }
 
   /* ---------- Runner Tracker ---------- */
@@ -291,6 +318,63 @@
     100% { transform: scale(1); opacity: 1; }
   }
 
+  /* ---------- Cheat Mode ---------- */
+  .cheat-container {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 14px;
+    position: relative;
+  }
+  .cheat-container label {
+    font-size: 0.8rem;
+    color: #6b7280;
+    cursor: pointer;
+    user-select: none;
+  }
+  #cheat-help {
+    display: inline-block;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #e5e7eb;
+    color: #6b7280;
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-align: center;
+    line-height: 18px;
+    cursor: default;
+    position: relative;
+  }
+  #cheat-tooltip {
+    display: none;
+    position: absolute;
+    bottom: 28px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #1a1a2e;
+    color: #fff;
+    font-size: 0.8rem;
+    padding: 8px 14px;
+    border-radius: 8px;
+    white-space: nowrap;
+    z-index: 10;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  }
+  #cheat-tooltip::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    border: 6px solid transparent;
+    border-top-color: #1a1a2e;
+  }
+  #cheat-help:hover #cheat-tooltip {
+    display: block;
+  }
+
   /* ---------- Responsive ---------- */
   @media (max-width: 400px) {
     .die { width: 54px; height: 54px; padding: 6px; }
@@ -330,6 +414,11 @@
     <div class="runner-buttons" id="runner-buttons"></div>
     <button id="clear-runners">Clear Runners</button>
     <p style="text-align:center;font-size:0.7rem;color:#9ca3af;margin-top:8px;">Double-click a column to mark it as won</p>
+    <div class="cheat-container">
+      <input type="checkbox" id="cheat-toggle">
+      <label for="cheat-toggle">Cheat mode</label>
+      <span id="cheat-help">?<span id="cheat-tooltip">—</span></span>
+    </div>
   </section>
 </div>
 
@@ -429,6 +518,41 @@
     render();
   }
 
+  // ---- Exact bust probability ----
+  function computeSurvivalOdds() {
+    const tooltip = document.getElementById('cheat-tooltip');
+    if (!document.getElementById('cheat-toggle').checked) {
+      tooltip.textContent = '—';
+      return;
+    }
+    const runners = state.activeRunners;
+    const won = state.wonColumns;
+    let notBust = 0;
+    for (let a = 1; a <= 6; a++)
+      for (let b = 1; b <= 6; b++)
+        for (let c = 1; c <= 6; c++)
+          for (let d = 1; d <= 6; d++) {
+            const pairings = [
+              [a+b, c+d],
+              [a+c, b+d],
+              [a+d, b+c],
+            ];
+            let anyValid = false;
+            for (const sums of pairings) {
+              const playable = sums.filter(s => !won.has(s));
+              if (playable.length === 0) continue;
+              let needed = 0;
+              for (const col of playable) {
+                if (!runners.has(col)) needed++;
+              }
+              if (runners.size + needed <= 3) { anyValid = true; break; }
+            }
+            if (anyValid) notBust++;
+          }
+    const pct = (notBust / 1296 * 100).toFixed(1);
+    tooltip.textContent = `${pct}% chance of NOT busting`;
+  }
+
   // ---- Rendering ----
   function renderDie(el, value) {
     el.innerHTML = '';
@@ -478,12 +602,10 @@
         if (isDuplicate[i]) card.classList.add('duplicate');
 
         const diceLabels = ['A','B','C','D'];
-        const playable = p.sums.filter(s => !state.wonColumns.has(s));
-        const formulaParts = p.pairs.map((pair, j) => {
-          const won = state.wonColumns.has(p.sums[j]);
-          const text = `${diceLabels[pair[0]]}+${diceLabels[pair[1]]} = ${p.sums[j]}`;
-          return won ? `<s style="opacity:0.4">${text}</s>` : text;
-        });
+
+        const tooltipText = p.pairs.map((pair, j) =>
+          `${diceLabels[pair[0]]}+${diceLabels[pair[1]]} = ${p.sums[j]}`
+        ).join('  |  ');
 
         const badgesHtml = p.sums.map(s => {
           const won = state.wonColumns.has(s);
@@ -491,16 +613,14 @@
         }).join('<span class="pairing-plus">+</span>');
 
         card.innerHTML = `
-          <div>
-            <div class="pairing-formula">${formulaParts.join(' &nbsp;|&nbsp; ')}</div>
-            ${isDuplicate[i] ? '<span class="dup-label">same as above</span>' : ''}
-          </div>
+          <span class="pairing-tooltip">${tooltipText}</span>
           <div class="pairing-sums">
             ${badgesHtml}
-            ${state.activeRunners.size > 0 || state.wonColumns.size > 0
-              ? `<span class="validity-icon">${valid ? '✓' : '✗'}</span>`
-              : ''}
           </div>
+          ${state.activeRunners.size > 0 || state.wonColumns.size > 0
+            ? `<span class="validity-icon">${valid ? '✓' : '✗'}</span>`
+            : ''}
+          ${isDuplicate[i] ? '<span class="dup-label">same as above</span>' : ''}
         `;
         if (valid && !isDuplicate[i]) {
           card.addEventListener('click', () => {
@@ -528,6 +648,9 @@
       btn.classList.toggle('won', state.wonColumns.has(col));
     });
     document.getElementById('runner-count').textContent = `${state.activeRunners.size} / 3`;
+
+    // Monte Carlo
+    computeSurvivalOdds();
   }
 
   // ---- Init ----
@@ -546,6 +669,7 @@
 
     document.getElementById('roll-btn').addEventListener('click', rollDice);
     document.getElementById('clear-runners').addEventListener('click', clearRunners);
+    document.getElementById('cheat-toggle').addEventListener('change', computeSurvivalOdds);
     document.addEventListener('keydown', (e) => {
       if (e.code === 'Space' && e.target === document.body) {
         e.preventDefault();
