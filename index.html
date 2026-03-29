@@ -134,7 +134,8 @@
     border-left: 4px solid #d1d5db;
     transition: opacity 0.2s, border-color 0.2s;
   }
-  .pairing-card.valid { border-left-color: #16a34a; }
+  .pairing-card.valid { border-left-color: #16a34a; cursor: pointer; }
+  .pairing-card.valid:hover { background: #f0fdf4; }
   .pairing-card.invalid { border-left-color: #dc2626; opacity: 0.5; }
   .pairing-card.duplicate { opacity: 0.45; }
 
@@ -501,6 +502,17 @@
               : ''}
           </div>
         `;
+        if (valid && !isDuplicate[i]) {
+          card.addEventListener('click', () => {
+            const playable = p.sums.filter(s => !state.wonColumns.has(s));
+            for (const col of playable) {
+              if (!state.activeRunners.has(col)) {
+                state.activeRunners.add(col);
+              }
+            }
+            render();
+          });
+        }
         area.appendChild(card);
       });
     }
