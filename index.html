@@ -238,15 +238,16 @@
 
   .runner-buttons {
     display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
+    flex-wrap: nowrap;
+    gap: 4px;
     justify-content: center;
     margin-bottom: 12px;
   }
 
   .runner-btn {
-    width: 40px;
-    height: 40px;
+    flex: 1;
+    min-width: 0;
+    height: 38px;
     border-radius: 8px;
     border: 2px solid #d1d5db;
     background: #f9fafb;
@@ -283,11 +284,13 @@
 
   #clear-runners {
     display: block;
+    width: 100%;
     margin: 0 auto;
-    font-size: 0.8rem;
-    padding: 6px 16px;
+    font-size: 1rem;
+    font-weight: 600;
+    padding: 12px 24px;
     border: 1px solid #d1d5db;
-    border-radius: 6px;
+    border-radius: 8px;
     background: #fff;
     color: #6b7280;
     cursor: pointer;
@@ -674,6 +677,10 @@
       if (e.code === 'Space' && e.target === document.body) {
         e.preventDefault();
         rollDice();
+      }
+      if (e.code === 'Enter' && e.target === document.body) {
+        e.preventDefault();
+        clearRunners();
       }
     });
 
